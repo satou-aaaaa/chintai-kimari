@@ -96,6 +96,12 @@ function resolve(P) {
   }
   check("今日の5問（やさしい2・ふつう2・むずかしい1、種類は重ねない）と上級（むずかしい3・今日のむずかしいと別）を3年分作れる", bad.length === 0, bad.slice(0, 5).join(","));
   check("2か月のうちに全部の種類が出る・前の日と同じ組の日が少ない", cover.size === G.KINDS.length && sameAsPrev < 20, `${cover.size}種類・前の日と同じ ${sameAsPrev}日`);
+  { // 2026-12-10 からの上級は前の日の上級と同じ種類を出さない。12/9 までの日の上級は変えない（2026-12-16 磨く回：前は44%が前の日と同じ種類）
+    const kinds = (d) => G.hardTags(d).map((t) => t.split("|")[0]), same = [];
+    for (let i = 1; i < 365 * 3; i++) { const d = new Date(Date.parse("2026-12-10") + i * 864e5).toISOString().slice(0, 10), y = new Date(Date.parse(d) - 864e5).toISOString().slice(0, 10); if (kinds(d).some((k) => kinds(y).includes(k))) same.push(d); }
+    const old = kinds("2026-12-09").join() + ";" + kinds("2026-11-17").join();
+    check("上級は2026-12-10から前の日の上級と同じ種類を出さない・12/9までの日の上級は元のまま", same.length === 0 && old === "seito,zoka,shikiAll;zoka,seito,tsuchi", `${same.length}日・${old}`);
+  }
   const P0 = G.make(G.dailyTags("2026-11-17")[0]);
   check("第1回（2026-11-17）の1問目が作ったときのまま（並べ替え・削除で過去の日の問題を変えない）", `${P0.kind}:${P0.v}` === PIN, `${P0.kind}:${P0.v}`);
 }
