@@ -56,8 +56,16 @@
   const MEDIA = { naosu: "修繕", modosu: "原状回復", shiki: "敷金", yachin: "家賃", owari: "更新・解約" };
   const WHO = ["Aさん", "Bさん", "Cさん", "Dさん"];
   const nOpt = (lv) => (lv === 0 ? 3 : 4);
+  // 数の選び肢は、正解が大きさの順のどこにでも来るようにえらぶ。上と下に同じ数のまちがいを作ると正解がいつも真ん中になり、真ん中を選ぶだけで当たる（2026-12-22 おもしろさの見直し：4択で最大 89%）
+  const numOf = (o) => { const ms = String(o).replace(/(\d),(?=\d{3})/g, "$1").match(/-?\d+(?:\.\d+)?万?/g); return !ms || ms.length !== 1 ? NaN : ms[0].endsWith("万") ? parseFloat(ms[0]) * 1e4 : parseFloat(ms[0]); };
   function choose(R, lv, ans, pool) {
-    const wrong = pickN(R, [...new Set(pool)].filter((x) => x !== ans), nOpt(lv) - 1);
+    const cand = [...new Set(pool)].filter((x) => x !== ans), k = nOpt(lv) - 1, a = numOf(ans), v = cand.map(numOf);
+    let wrong;
+    if (!isNaN(a) && cand.length > k && v.every((x) => !isNaN(x)) && new Set(v).size === v.length && !v.includes(a)) {
+      const lo = cand.filter((x, i) => v[i] < a), hi = cand.filter((x, i) => v[i] > a);
+      const from = Math.max(0, k - hi.length), to = Math.min(k, lo.length), nl = from + (R() * (to - from + 1) | 0), nh = k - nl; // 正解より小さい選び肢の数を、できる範囲で同じ確率にする
+      wrong = [...pickN(R, lo, nl), ...pickN(R, hi, nh)];
+    } else wrong = pickN(R, cand, k);
     return shuffle(R, [ans, ...wrong]);
   }
   const yen = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",") + "円";
